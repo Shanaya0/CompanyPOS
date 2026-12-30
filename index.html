@@ -15,6 +15,9 @@
     button:hover { background: #004494; }
     button.danger { background: #dc3545; width: auto; padding: 5px 10px; }
     button.add-btn { background: #28a745; width: auto; padding: 5px 10px; }
+    .csv-controls { display: flex; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; }
+    .csv-controls button { background: #17a2b8; font-size: 0.9em; padding: 8px; }
+    .csv-controls button:hover { background: #138496; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
     th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; }
     .totals { margin-top: 20px; font-size: 1.1em; background: #e9ecef; padding: 15px; border-radius: 5px; }
@@ -36,7 +39,7 @@
   <p id="pinError" style="color: #dc3545; display: none; margin-top: 10px;">Incorrect PIN. Try again.</p>
 </div>
 
-<!-- MAIN APP (HIDDEN UNTIL UNLOCKED) -->
+<!-- MAIN APP -->
 <div id="appContent" class="container" style="display: none;">
   <!-- LEFT SIDE: PRODUCT CATALOG -->
   <div class="card">
@@ -44,6 +47,13 @@
     <input type="text" id="prodName" placeholder="Product Name (e.g., Office Chair)">
     <input type="number" id="prodPrice" placeholder="Base Price (VAT Exclusive)" step="0.01">
     <button onclick="addProduct()">+ Save to Catalog</button>
+
+    <!-- CSV BULK IMPORT / EXPORT -->
+    <div class="csv-controls">
+      <input type="file" id="csvFileInput" accept=".csv" style="display: none;" onchange="importCSV(event)">
+      <button onclick="document.getElementById('csvFileInput').click()">Import CSV</button>
+      <button onclick="exportCSV()" style="background: #6c757d;">Export CSV</button>
+    </div>
 
     <table>
       <thead>
@@ -82,7 +92,6 @@
 </div>
 
 <script>
-  // CHANGE THIS TO YOUR COMPANY PIN
   const COMPANY_PIN = '1234';
 
   function checkPin() {
@@ -101,12 +110,10 @@
     document.getElementById('appContent').style.display = 'grid';
   }
 
-  // Check if already unlocked during this session
   if (sessionStorage.getItem('companyUnlocked') === 'true') {
     unlockApp();
   }
 
-  // Load saved catalog from device storage
   let catalog = JSON.parse(localStorage.getItem('companyCatalog')) || [];
   let cart = [];
 
@@ -129,6 +136,56 @@
   function deleteProduct(id) {
     catalog = catalog.filter(item => item.id !== id);
     saveCatalog();
+  }
+
+  // BULK IMPORT FROM CSV
+  function importCSV(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const lines = e.target.result.split(/\r?\n/);
+      let addedCount = 0;
+
+      lines.forEach((line, index) => {
+        if (!line.trim()) return;
+        // Split by comma, handling optional quotes around names
+        const parts = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+        if (parts.length < 2) return;
+
+        const name = parts[0].replace(/^"|"$/g, '').trim();
+        const price = parseFloat(parts[1].replace(/^"|"$/g, '').trim());
+
+        // Skip header row if present (e.g., "Product,Price")
+        if (index === 0 && isNaN(price)) return;
+
+        if (name && !isNaN(price) && price >= 0) {
+          catalog.push({ id: Date.now() + index, name, price });
+          addedCount++;
+        }
+      });
+
+      saveCatalog();
+      alert(`Successfully imported ${addedCount} products!`);
+      event.target.value = ''; // Reset file input
+    };
+    reader.readAsText(file);
+  }
+
+  // EXPORT CATALOG TO CSV
+  function exportCSV() {
+    if (catalog.length === 0) return alert('Catalog is empty.');
+    let csvContent = "Product Name,Price\n";
+    catalog.forEach(item => {
+      csvContent += `"${item.name.replace(/"/g, '""')}",${item.price.toFixed(2)}\n`;
+    });
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'company_catalog.csv';
+    link.click();
   }
 
   function addToCart(id) {
