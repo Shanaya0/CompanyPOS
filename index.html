@@ -7,35 +7,22 @@
   <link rel="manifest" href="manifest.json">
   <style>
     body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f9; color: #333; }
-    .container { max-width: 1050px; margin: auto; display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
+    .container { max-width: 900px; margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
     h2 { margin-top: 0; border-bottom: 2px solid #0056b3; padding-bottom: 10px; }
-    input, select, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+    input, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
     button { background: #0056b3; color: white; border: none; cursor: pointer; font-weight: bold; }
     button:hover { background: #004494; }
     button.danger { background: #dc3545; width: auto; padding: 5px 10px; }
     button.add-btn { background: #28a745; width: auto; padding: 5px 10px; }
-    .file-label { display: block; font-size: 0.9em; color: #555; margin-top: 5px; }
-    .tabs-wrapper { display: flex; flex-wrap: wrap; gap: 6px; margin: 15px 0; padding-bottom: 10px; border-bottom: 2px solid #e9ecef; }
-    .tab-btn { width: auto; padding: 7px 12px; margin: 0; font-size: 0.85em; background: #e9ecef; color: #333; border-radius: 20px; }
-    .tab-btn:hover { background: #d6d8db; }
-    .tab-btn.active { background: #0056b3; color: white; }
-    .tab-btn.new-cat { background: #28a745; color: white; }
-    .tab-btn.new-cat:hover { background: #218838; }
-    .csv-controls { display: flex; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; }
-    .csv-controls button { background: #17a2b8; font-size: 0.9em; padding: 8px; }
-    .csv-controls button:hover { background: #138496; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; vertical-align: middle; }
-    .prod-thumb { width: 45px; height: 45px; object-fit: cover; border-radius: 5px; border: 1px solid #ccc; background: #eee; }
-    .no-img { width: 45px; height: 45px; border-radius: 5px; background: #e9ecef; display: flex; align-items: center; justify-content: center; font-size: 0.7em; color: #888; text-align: center; }
-    .cat-badge { display: inline-block; font-size: 0.75em; background: #e2e8f0; color: #334155; padding: 2px 6px; border-radius: 4px; margin-top: 3px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; }
     .totals { margin-top: 20px; font-size: 1.1em; background: #e9ecef; padding: 15px; border-radius: 5px; }
     .totals div { display: flex; justify-content: space-between; margin-bottom: 5px; }
     .grand-total { font-weight: bold; font-size: 1.3em; color: #0056b3; border-top: 1px solid #ccc; padding-top: 5px; }
     #pinScreen { max-width: 350px; margin: 100px auto; text-align: center; }
     #pinInput { font-size: 1.5em; text-align: center; letter-spacing: 5px; }
-    @media (max-width: 800px) { .container { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) { .container { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -50,26 +37,14 @@
 
 <div id="appContent" class="container" style="display: none;">
   <div class="card">
-    <h2>Product Catalogs</h2>
-    <select id="prodCategory"></select>
-    <input type="text" id="prodName" placeholder="Product Name (e.g., 4MP Dome Camera)">
+    <h2>Product Catalog</h2>
+    <input type="text" id="prodName" placeholder="Product Name (e.g., Office Chair)">
     <input type="number" id="prodPrice" placeholder="Base Price (VAT Exclusive)" step="0.01">
-    <label class="file-label">Product Photo (Optional - Camera or Gallery):</label>
-    <input type="file" id="prodImage" accept="image/*">
-    <button type="button" id="saveProdBtn">+ Save to Selected Catalog</button>
-
-    <div class="csv-controls">
-      <input type="file" id="csvFileInput" accept=".csv" style="display: none;">
-      <button type="button" id="importCsvBtn">Import CSV</button>
-      <button type="button" id="exportCsvBtn" style="background: #6c757d;">Export CSV</button>
-    </div>
-
-    <div id="categoryTabs" class="tabs-wrapper"></div>
+    <button type="button" id="addProdBtn">+ Add Product</button>
 
     <table>
       <thead>
         <tr>
-          <th>Photo</th>
           <th>Product</th>
           <th>Price</th>
           <th>Action</th>
@@ -109,16 +84,12 @@
     const entered = document.getElementById('pinInput').value.trim();
     if (entered === COMPANY_PIN) {
       sessionStorage.setItem('companyUnlocked', 'true');
-      unlockApp();
+      document.getElementById('pinScreen').style.display = 'none';
+      document.getElementById('appContent').style.display = 'grid';
     } else {
       document.getElementById('pinError').style.display = 'block';
       document.getElementById('pinInput').value = '';
     }
-  }
-
-  function unlockApp() {
-    document.getElementById('pinScreen').style.display = 'none';
-    document.getElementById('appContent').style.display = 'grid';
   }
 
   document.getElementById('unlockBtn').addEventListener('click', checkPin);
@@ -127,131 +98,149 @@
   });
 
   if (sessionStorage.getItem('companyUnlocked') === 'true') {
-    unlockApp();
+    document.getElementById('pinScreen').style.display = 'none';
+    document.getElementById('appContent').style.display = 'grid';
   }
 
-  const DEFAULT_CATEGORIES = [
-    'CCTV Catalog',
-    'Wireless Network Catalog',
-    'PA System Catalog',
-    'Air-Conditioned Catalog',
-    'Biometrics Catalog'
-  ];
-
-  let categories = JSON.parse(localStorage.getItem('companyCategories')) || DEFAULT_CATEGORIES;
   let catalog = JSON.parse(localStorage.getItem('companyCatalog')) || [];
-  let activeTab = 'All';
   let cart = [];
 
-  function saveCategories() {
-    localStorage.setItem('companyCategories', JSON.stringify(categories));
-    renderCategoryUI();
-  }
-
-  function addNewSection() {
-    const newCat = prompt('Enter new catalog section name (e.g., Solar Power Catalog):');
-    if (!newCat || !newCat.trim()) return;
-    const cleanName = newCat.trim();
-    if (!categories.includes(cleanName)) {
-      categories.push(cleanName);
-      saveCategories();
-    }
-    activeTab = cleanName;
-    document.getElementById('prodCategory').value = cleanName;
-    renderCategoryUI();
-    renderCatalog();
-  }
-
-  function selectTab(tabName) {
-    activeTab = tabName;
-    if (tabName !== 'All') {
-      document.getElementById('prodCategory').value = tabName;
-    }
-    renderCategoryUI();
-    renderCatalog();
-  }
-
-  function renderCategoryUI() {
-    const select = document.getElementById('prodCategory');
-    const currentSelection = select.value;
-    select.innerHTML = '';
-    categories.forEach(cat => {
-      const opt = document.createElement('option');
-      opt.value = cat;
-      opt.textContent = cat;
-      select.appendChild(opt);
-    });
-    if (categories.includes(currentSelection)) {
-      select.value = currentSelection;
-    } else if (activeTab !== 'All' && categories.includes(activeTab)) {
-      select.value = activeTab;
-    }
-
-    const tabsContainer = document.getElementById('categoryTabs');
-    tabsContainer.innerHTML = '';
-
-    const allBtn = document.createElement('button');
-    allBtn.type = 'button';
-    allBtn.className = 'tab-btn ' + (activeTab === 'All' ? 'active' : '');
-    allBtn.textContent = 'All Items';
-    allBtn.onclick = () => selectTab('All');
-    tabsContainer.appendChild(allBtn);
-
-    categories.forEach(cat => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'tab-btn ' + (activeTab === cat ? 'active' : '');
-      btn.textContent = cat;
-      btn.onclick = () => selectTab(cat);
-      tabsContainer.appendChild(btn);
-    });
-
-    const newBtn = document.createElement('button');
-    newBtn.type = 'button';
-    newBtn.className = 'tab-btn new-cat';
-    newBtn.textContent = '+ New Section';
-    newBtn.onclick = addNewSection;
-    tabsContainer.appendChild(newBtn);
-  }
-
   function saveCatalog() {
-    try {
-      localStorage.setItem('companyCatalog', JSON.stringify(catalog));
-      renderCatalog();
-    } catch (e) {
-      alert('Device storage is full! Please delete old items or reduce photo count.');
-    }
+    localStorage.setItem('companyCatalog', JSON.stringify(catalog));
+    renderCatalog();
   }
 
-  function resizeToDataURL(img, callback) {
-    const canvas = document.createElement('canvas');
-    const MAX_SIZE = 120;
-    let width = img.width;
-    let height = img.height;
+  function addProduct() {
+    const nameInput = document.getElementById('prodName');
+    const priceInput = document.getElementById('prodPrice');
+    const name = nameInput.value.trim();
+    const price = parseFloat(priceInput.value);
 
-    if (width > height) {
-      if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; }
+    if (!name || isNaN(price) || price < 0) {
+      alert('Please enter a valid product name and price.');
+      return;
+    }
+
+    catalog.push({ id: Date.now(), name: name, price: price });
+    nameInput.value = '';
+    priceInput.value = '';
+    saveCatalog();
+  }
+
+  function deleteProduct(id) {
+    catalog = catalog.filter(function(item) { return item.id !== id; });
+    saveCatalog();
+  }
+
+  function addToCart(id) {
+    const product = catalog.find(function(item) { return item.id === id; });
+    const existing = cart.find(function(item) { return item.id === id; });
+    if (existing) {
+      existing.qty += 1;
     } else {
-      if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; }
+      cart.push({ id: product.id, name: product.name, price: product.price, qty: 1 });
     }
-
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, width, height);
-    callback(canvas.toDataURL('image/jpeg', 0.7));
+    renderCart();
   }
 
-  function compressImage(file, callback) {
-    const reader = new FileReader();
-    reader.onload = function(event) {
-      const img = new Image();
-      img.onload = () => resizeToDataURL(img, callback);
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
+  function removeFromCart(id) {
+    cart = cart.filter(function(item) { return item.id !== id; });
+    renderCart();
   }
 
-  function cacheImageFromPath(path) {
-    return new Promise((resolve) => {
-      if (!path) return resolve('');
+  function clearCart() {
+    cart = [];
+    renderCart();
+  }
+
+  function renderCatalog() {
+    const list = document.getElementById('catalogList');
+    list.innerHTML = '';
+
+    catalog.forEach(function(item) {
+      const tr = document.createElement('tr');
+
+      const tdName = document.createElement('td');
+      tdName.textContent = item.name;
+
+      const tdPrice = document.createElement('td');
+      tdPrice.textContent = '₱' + item.price.toFixed(2);
+
+      const tdAction = document.createElement('td');
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'add-btn';
+      addBtn.textContent = 'Add';
+      addBtn.style.marginRight = '5px';
+      addBtn.onclick = function() { addToCart(item.id); };
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'danger';
+      delBtn.textContent = 'X';
+      delBtn.onclick = function() { deleteProduct(item.id); };
+
+      tdAction.appendChild(addBtn);
+      tdAction.appendChild(delBtn);
+
+      tr.appendChild(tdName);
+      tr.appendChild(tdPrice);
+      tr.appendChild(tdAction);
+      list.appendChild(tr);
+    });
+  }
+
+  function renderCart() {
+    const list = document.getElementById('cartList');
+    list.innerHTML = '';
+    let netTotal = 0;
+
+    cart.forEach(function(item) {
+      const subtotal = item.price * item.qty;
+      netTotal += subtotal;
+
+      const tr = document.createElement('tr');
+
+      const tdName = document.createElement('td');
+      tdName.textContent = item.name;
+
+      const tdQty = document.createElement('td');
+      tdQty.textContent = item.qty;
+
+      const tdSub = document.createElement('td');
+      tdSub.textContent = '₱' + subtotal.toFixed(2);
+
+      const tdDel = document.createElement('td');
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'danger';
+      delBtn.textContent = 'X';
+      delBtn.onclick = function() { removeFromCart(item.id); };
+      tdDel.appendChild(delBtn);
+
+      tr.appendChild(tdName);
+      tr.appendChild(tdQty);
+      tr.appendChild(tdSub);
+      tr.appendChild(tdDel);
+      list.appendChild(tr);
+    });
+
+    const vat = netTotal * 0.12;
+    const grandTotal = netTotal + vat;
+
+    document.getElementById('netTotal').textContent = '₱' + netTotal.toFixed(2);
+    document.getElementById('vatTotal').textContent = '₱' + vat.toFixed(2);
+    document.getElementById('grandTotal').textContent = '₱' + grandTotal.toFixed(2);
+  }
+
+  document.getElementById('addProdBtn').addEventListener('click', addProduct);
+  document.getElementById('clearCartBtn').addEventListener('click', clearCart);
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+
+  renderCatalog();
+</script>
+</body>
+</html>
