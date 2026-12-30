@@ -40,37 +40,30 @@
 </head>
 <body>
 
-<!-- PIN LOCK SCREEN -->
 <div id="pinScreen" class="card">
   <h2>Company Access</h2>
   <p>Enter Company Password to unlock</p>
-  <input type="password" id="pinInput" placeholder="Enter Password" onkeyup="if(event.key==='Enter') checkPin()">
-  <button onclick="checkPin()">Unlock App</button>
+  <input type="password" id="pinInput" placeholder="Enter Password">
+  <button id="unlockBtn" type="button">Unlock App</button>
   <p id="pinError" style="color: #dc3545; display: none; margin-top: 10px;">Incorrect Password. Try again.</p>
 </div>
 
-<!-- MAIN APP -->
 <div id="appContent" class="container" style="display: none;">
-  <!-- LEFT SIDE: PRODUCT CATALOG -->
   <div class="card">
     <h2>Product Catalogs</h2>
-    
-    <!-- ADD PRODUCT FORM -->
     <select id="prodCategory"></select>
     <input type="text" id="prodName" placeholder="Product Name (e.g., 4MP Dome Camera)">
     <input type="number" id="prodPrice" placeholder="Base Price (VAT Exclusive)" step="0.01">
     <label class="file-label">Product Photo (Optional - Camera or Gallery):</label>
     <input type="file" id="prodImage" accept="image/*">
-    <button onclick="addProduct()">+ Save to Selected Catalog</button>
+    <button type="button" onclick="addProduct()">+ Save to Selected Catalog</button>
 
-    <!-- CSV BULK IMPORT / EXPORT -->
     <div class="csv-controls">
       <input type="file" id="csvFileInput" accept=".csv" style="display: none;" onchange="importCSV(event)">
-      <button onclick="document.getElementById('csvFileInput').click()">Import CSV</button>
-      <button onclick="exportCSV()" style="background: #6c757d;">Export CSV</button>
+      <button type="button" onclick="document.getElementById('csvFileInput').click()">Import CSV</button>
+      <button type="button" onclick="exportCSV()" style="background: #6c757d;">Export CSV</button>
     </div>
 
-    <!-- CATEGORY TABS -->
     <div id="categoryTabs" class="tabs-wrapper"></div>
 
     <table>
@@ -86,7 +79,6 @@
     </table>
   </div>
 
-  <!-- RIGHT SIDE: OFFLINE CALCULATOR -->
   <div class="card">
     <h2>Order Calculation</h2>
     <table>
@@ -106,7 +98,7 @@
       <div><span>12% VAT:</span> <span id="vatTotal">₱0.00</span></div>
       <div class="grand-total"><span>Total Amount Due:</span> <span id="grandTotal">₱0.00</span></div>
     </div>
-    <button onclick="clearCart()" style="background:#6c757d; margin-top:10px;">Clear Calculation</button>
+    <button type="button" onclick="clearCart()" style="background:#6c757d; margin-top:10px;">Clear Calculation</button>
   </div>
 </div>
 
@@ -128,6 +120,11 @@
     document.getElementById('pinScreen').style.display = 'none';
     document.getElementById('appContent').style.display = 'grid';
   }
+
+  document.getElementById('unlockBtn').addEventListener('click', checkPin);
+  document.getElementById('pinInput').addEventListener('keyup', function(e) {
+    if (e.key === 'Enter') checkPin();
+  });
 
   if (sessionStorage.getItem('companyUnlocked') === 'true') {
     unlockApp();
@@ -191,14 +188,30 @@
     }
 
     const tabsContainer = document.getElementById('categoryTabs');
-    tabsContainer.innerHTML = `<button class="tab-btn ${activeTab === 'All' ? 'active' : ''}" onclick="selectTab('All')">All Items</button>`;
-    
+    tabsContainer.innerHTML = '';
+
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'tab-btn ' + (activeTab === 'All' ? 'active' : '');
+    allBtn.innerText = 'All Items';
+    allBtn.onclick = () => selectTab('All');
+    tabsContainer.appendChild(allBtn);
+
     categories.forEach(cat => {
-      const isActive = activeTab === cat ? 'active' : '';
-      tabsContainer.innerHTML += `<button class="tab-btn ${isActive}" onclick="selectTab('${cat.replace(/'/g, "\\'")}')">${cat}</button>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tab-btn ' + (activeTab === cat ? 'active' : '');
+      btn.innerText = cat;
+      btn.onclick = () => selectTab(cat);
+      tabsContainer.appendChild(btn);
     });
 
-    tabsContainer.innerHTML += `<button class="tab-btn new-cat" onclick="addNewSection()">+ New Section</button>`;
+    const newBtn = document.createElement('button');
+    newBtn.type = 'button';
+    newBtn.className = 'tab-btn new-cat';
+    newBtn.innerText = '+ New Section';
+    newBtn.onclick = addNewSection;
+    tabsContainer.appendChild(newBtn);
   }
 
   function saveCatalog() {
@@ -240,14 +253,3 @@
   }
 
   function cacheImageFromPath(path) {
-    return new Promise((resolve) => {
-      if (!path) return resolve('');
-      if (path.startsWith('data:image')) return resolve(path);
-      const img = new Image();
-      img.crossOrigin = 'Anonymous';
-      img.onload = () => resizeToDataURL(img, resolve);
-      img.onerror = () => resolve('');
-      img.src = path;
-    });
-  }
-
