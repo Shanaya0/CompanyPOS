@@ -47,7 +47,7 @@
 <div id="pinScreen" class="card">
   <h2>Company Access</h2>
   <p>Enter Company PIN to unlock</p>
-  <input type="password" id="pinInput" inputmode="numeric" placeholder="••••" onkeyup="if(event.key==='Enter') checkPin()">
+<input type="password" id="pinInput" placeholder="Enter Password" onkeyup="if(event.key==='Enter') checkPin()">
   <button onclick="checkPin()">Unlock App</button>
   <p id="pinError" style="color: #dc3545; display: none; margin-top: 10px;">Incorrect PIN. Try again.</p>
 </div>
@@ -114,7 +114,7 @@
 </div>
 
 <script>
-  const COMPANY_PIN = '12345678@!';
+const COMPANY_PIN = '12345678@!';
 
   function checkPin() {
     const entered = document.getElementById('pinInput').value;
