@@ -34,7 +34,7 @@
     .totals div { display: flex; justify-content: space-between; margin-bottom: 5px; }
     .grand-total { font-weight: bold; font-size: 1.3em; color: #0056b3; border-top: 1px solid #ccc; padding-top: 5px; }
     #pinScreen { max-width: 350px; margin: 100px auto; text-align: center; }
-    #pinInput { font-size: 1.2em; text-align: center; letter-spacing: 2px; }
+    #pinInput { font-size: 1.5em; text-align: center; letter-spacing: 5px; }
     @media (max-width: 800px) { .container { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -42,10 +42,10 @@
 
 <div id="pinScreen" class="card">
   <h2>Company Access</h2>
-  <p>Enter Company Password to unlock</p>
-  <input type="password" id="pinInput" placeholder="Enter Password">
+  <p>Enter Company PIN to unlock</p>
+  <input type="password" id="pinInput" inputmode="numeric" placeholder="••••">
   <button id="unlockBtn" type="button">Unlock App</button>
-  <p id="pinError" style="color: #dc3545; display: none; margin-top: 10px;">Incorrect Password. Try again.</p>
+  <p id="pinError" style="color: #dc3545; display: none; margin-top: 10px;">Incorrect PIN. Try again.</p>
 </div>
 
 <div id="appContent" class="container" style="display: none;">
@@ -56,12 +56,12 @@
     <input type="number" id="prodPrice" placeholder="Base Price (VAT Exclusive)" step="0.01">
     <label class="file-label">Product Photo (Optional - Camera or Gallery):</label>
     <input type="file" id="prodImage" accept="image/*">
-    <button type="button" onclick="addProduct()">+ Save to Selected Catalog</button>
+    <button type="button" id="saveProdBtn">+ Save to Selected Catalog</button>
 
     <div class="csv-controls">
-      <input type="file" id="csvFileInput" accept=".csv" style="display: none;" onchange="importCSV(event)">
-      <button type="button" onclick="document.getElementById('csvFileInput').click()">Import CSV</button>
-      <button type="button" onclick="exportCSV()" style="background: #6c757d;">Export CSV</button>
+      <input type="file" id="csvFileInput" accept=".csv" style="display: none;">
+      <button type="button" id="importCsvBtn">Import CSV</button>
+      <button type="button" id="exportCsvBtn" style="background: #6c757d;">Export CSV</button>
     </div>
 
     <div id="categoryTabs" class="tabs-wrapper"></div>
@@ -98,12 +98,12 @@
       <div><span>12% VAT:</span> <span id="vatTotal">₱0.00</span></div>
       <div class="grand-total"><span>Total Amount Due:</span> <span id="grandTotal">₱0.00</span></div>
     </div>
-    <button type="button" onclick="clearCart()" style="background:#6c757d; margin-top:10px;">Clear Calculation</button>
+    <button type="button" id="clearCartBtn" style="background:#6c757d; margin-top:10px;">Clear Calculation</button>
   </div>
 </div>
 
 <script>
-  const COMPANY_PIN = '12345678@!';
+  const COMPANY_PIN = '1234';
 
   function checkPin() {
     const entered = document.getElementById('pinInput').value.trim();
@@ -178,7 +178,7 @@
     categories.forEach(cat => {
       const opt = document.createElement('option');
       opt.value = cat;
-      opt.innerText = cat;
+      opt.textContent = cat;
       select.appendChild(opt);
     });
     if (categories.includes(currentSelection)) {
@@ -193,7 +193,7 @@
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
     allBtn.className = 'tab-btn ' + (activeTab === 'All' ? 'active' : '');
-    allBtn.innerText = 'All Items';
+    allBtn.textContent = 'All Items';
     allBtn.onclick = () => selectTab('All');
     tabsContainer.appendChild(allBtn);
 
@@ -201,7 +201,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'tab-btn ' + (activeTab === cat ? 'active' : '');
-      btn.innerText = cat;
+      btn.textContent = cat;
       btn.onclick = () => selectTab(cat);
       tabsContainer.appendChild(btn);
     });
@@ -209,7 +209,7 @@
     const newBtn = document.createElement('button');
     newBtn.type = 'button';
     newBtn.className = 'tab-btn new-cat';
-    newBtn.innerText = '+ New Section';
+    newBtn.textContent = '+ New Section';
     newBtn.onclick = addNewSection;
     tabsContainer.appendChild(newBtn);
   }
@@ -253,3 +253,5 @@
   }
 
   function cacheImageFromPath(path) {
+    return new Promise((resolve) => {
+      if (!path) return resolve('');
