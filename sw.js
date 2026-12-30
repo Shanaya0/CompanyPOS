@@ -1,4 +1,4 @@
-const CACHE_NAME = 'company-pos-v6';
+const CACHE_NAME = 'company-pos-v7';
 const ASSETS = [
   './',
   './index.html',
