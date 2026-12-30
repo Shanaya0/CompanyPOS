@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Product & VAT Calculator</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f9; color: #333; }
+    .container { max-width: 900px; margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    h2 { margin-top: 0; border-bottom: 2px solid #0056b3; padding-bottom: 10px; }
+    input, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+    button { background: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #004494; }
+    button.danger { background: #dc3545; width: auto; padding: 5px 10px; }
+    button.add-btn { background: #28a745; width: auto; padding: 5px 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; }
+    .totals { margin-top: 20px; font-size: 1.1em; background: #e9ecef; padding: 15px; border-radius: 5px; }
+    .totals div { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    .grand-total { font-weight: bold; font-size: 1.3em; color: #0056b3; border-top: 1px solid #ccc; padding-top: 5px; }
+    @media (max-width: 700px) { .container { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- LEFT SIDE: PRODUCT CATALOG -->
+  <div class="card">
+    <h2>Product Catalog</h2>
+    <input type="text" id="prodName" placeholder="Product Name (e.g., Office Chair)">
+    <input type="number" id="prodPrice" placeholder="Base Price (VAT Exclusive)" step="0.01">
+    <button onclick="addProduct()">+ Save to Catalog</button>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Price</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="catalogList"></tbody>
+    </table>
+  </div>
+
+  <!-- RIGHT SIDE: OFFLINE CALCULATOR -->
+  <div class="card">
+    <h2>Order Calculation</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Qty</th>
+          <th>Subtotal</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="cartList"></tbody>
+    </table>
+
+    <div class="totals">
+      <div><span>Vatable Sales (Net):</span> <span id="netTotal">₱0.00</span></div>
+      <div><span>12% VAT:</span> <span id="vatTotal">₱0.00</span></div>
+      <div class="grand-total"><span>Total Amount Due:</span> <span id="grandTotal">₱0.00</span></div>
+    </div>
+    <button onclick="clearCart()" style="background:#6c757d; margin-top:10px;">Clear Calculation</button>
+  </div>
+</div>
+
+<script>
+  // Load saved catalog from device storage
+  let catalog = JSON.parse(localStorage.getItem('companyCatalog')) || [];
+  let cart = [];
+
+  function saveCatalog() {
+    localStorage.setItem('companyCatalog', JSON.stringify(catalog));
+    renderCatalog();
+  }
+
+  function addProduct() {
+    const name = document.getElementById('prodName').value.trim();
+    const price = parseFloat(document.getElementById('prodPrice').value);
+    if (!name || isNaN(price) || price < 0) return alert('Enter a valid product name and price.');
+
+    catalog.push({ id: Date.now(), name, price });
+    document.getElementById('prodName').value = '';
+    document.getElementById('prodPrice').value = '';
+    saveCatalog();
+  }
+
+  function deleteProduct(id) {
+    catalog = catalog.filter(item => item.id !== id);
+    saveCatalog();
+  }
+
+  function addToCart(id) {
+    const product = catalog.find(item => item.id === id);
+    const existing = cart.find(item => item.id === id);
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      cart.push({ ...product, qty: 1 });
+    }
+    renderCart();
+  }
+
+  function removeFromCart(id) {
+    cart = cart.filter(item => item.id !== id);
+    renderCart();
+  }
+
+  function clearCart() {
+    cart = [];
+    renderCart();
+  }
+
+  function renderCatalog() {
+    const list = document.getElementById('catalogList');
+    list.innerHTML = '';
+    catalog.forEach(item => {
+      list.innerHTML += `
+        <tr>
+          <td>${item.name}</td>
+          <td>₱${item.price.toFixed(2)}</td>
+          <td>
+            <button class="add-btn" onclick="addToCart(${item.id})">Add</button>
+            <button class="danger" onclick="deleteProduct(${item.id})">X</button>
+          </td>
+        </tr>`;
+    });
+  }
+
+  function renderCart() {
+    const list = document.getElementById('cartList');
+    list.innerHTML = '';
+    let netTotal = 0;
+
+    cart.forEach(item => {
+      const subtotal = item.price * item.qty;
+      netTotal += subtotal;
+      list.innerHTML += `
+        <tr>
+          <td>${item.name}</td>
+          <td>${item.qty}</td>
+          <td>₱${subtotal.toFixed(2)}</td>
+          <td><button class="danger" onclick="removeFromCart(${item.id})">X</button></td>
+        </tr>`;
+    });
+
+    const vat = netTotal * 0.12;
+    const grandTotal = netTotal + vat;
+
+    document.getElementById('netTotal').innerText = `₱${netTotal.toFixed(2)}`;
+    document.getElementById('vatTotal').innerText = `₱${vat.toFixed(2)}`;
+    document.getElementById('grandTotal').innerText = `₱${grandTotal.toFixed(2)}`;
+  }
+
+  // Register Service Worker for Offline Capability
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+
+  renderCatalog();
+</script>
+</body>
+</html>
