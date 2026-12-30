@@ -7,15 +7,24 @@
   <link rel="manifest" href="manifest.json">
   <style>
     body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f9; color: #333; }
-    .container { max-width: 950px; margin: auto; display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+    .container { max-width: 1050px; margin: auto; display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
     .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
     h2 { margin-top: 0; border-bottom: 2px solid #0056b3; padding-bottom: 10px; }
-    input, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; }
-    button { background: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    input, select, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+    button { background: #0056b3; color: white; border: none; cursor: pointer; font-weight: bold; }
     button:hover { background: #004494; }
     button.danger { background: #dc3545; width: auto; padding: 5px 10px; }
     button.add-btn { background: #28a745; width: auto; padding: 5px 10px; }
     .file-label { display: block; font-size: 0.9em; color: #555; margin-top: 5px; }
+    
+    /* CATEGORY TABS */
+    .tabs-wrapper { display: flex; flex-wrap: wrap; gap: 6px; margin: 15px 0; padding-bottom: 10px; border-bottom: 2px solid #e9ecef; }
+    .tab-btn { width: auto; padding: 7px 12px; margin: 0; font-size: 0.85em; background: #e9ecef; color: #333; border-radius: 20px; }
+    .tab-btn:hover { background: #d6d8db; }
+    .tab-btn.active { background: #0056b3; color: white; }
+    .tab-btn.new-cat { background: #28a745; color: white; }
+    .tab-btn.new-cat:hover { background: #218838; }
+
     .csv-controls { display: flex; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; }
     .csv-controls button { background: #17a2b8; font-size: 0.9em; padding: 8px; }
     .csv-controls button:hover { background: #138496; }
@@ -23,12 +32,13 @@
     th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; vertical-align: middle; }
     .prod-thumb { width: 45px; height: 45px; object-fit: cover; border-radius: 5px; border: 1px solid #ccc; background: #eee; }
     .no-img { width: 45px; height: 45px; border-radius: 5px; background: #e9ecef; display: flex; align-items: center; justify-content: center; font-size: 0.7em; color: #888; text-align: center; }
+    .cat-badge { display: inline-block; font-size: 0.75em; background: #e2e8f0; color: #334155; padding: 2px 6px; border-radius: 4px; margin-top: 3px; }
     .totals { margin-top: 20px; font-size: 1.1em; background: #e9ecef; padding: 15px; border-radius: 5px; }
     .totals div { display: flex; justify-content: space-between; margin-bottom: 5px; }
     .grand-total { font-weight: bold; font-size: 1.3em; color: #0056b3; border-top: 1px solid #ccc; padding-top: 5px; }
     #pinScreen { max-width: 350px; margin: 100px auto; text-align: center; }
     #pinInput { font-size: 1.5em; text-align: center; letter-spacing: 5px; }
-    @media (max-width: 750px) { .container { grid-template-columns: 1fr; } }
+    @media (max-width: 800px) { .container { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -46,12 +56,15 @@
 <div id="appContent" class="container" style="display: none;">
   <!-- LEFT SIDE: PRODUCT CATALOG -->
   <div class="card">
-    <h2>Product Catalog</h2>
-    <input type="text" id="prodName" placeholder="Product Name (e.g., Office Chair)">
+    <h2>Product Catalogs</h2>
+    
+    <!-- ADD PRODUCT FORM -->
+    <select id="prodCategory"></select>
+    <input type="text" id="prodName" placeholder="Product Name (e.g., 4MP Dome Camera)">
     <input type="number" id="prodPrice" placeholder="Base Price (VAT Exclusive)" step="0.01">
     <label class="file-label">Product Photo (Optional - Camera or Gallery):</label>
     <input type="file" id="prodImage" accept="image/*">
-    <button onclick="addProduct()">+ Save to Catalog</button>
+    <button onclick="addProduct()">+ Save to Selected Catalog</button>
 
     <!-- CSV BULK IMPORT / EXPORT -->
     <div class="csv-controls">
@@ -59,6 +72,9 @@
       <button onclick="document.getElementById('csvFileInput').click()">Import CSV</button>
       <button onclick="exportCSV()" style="background: #6c757d;">Export CSV</button>
     </div>
+
+    <!-- CATEGORY TABS -->
+    <div id="categoryTabs" class="tabs-wrapper"></div>
 
     <table>
       <thead>
@@ -120,8 +136,76 @@
     unlockApp();
   }
 
+  // DEFAULT CATALOG SECTIONS
+  const DEFAULT_CATEGORIES = [
+    'CCTV Catalog',
+    'Wireless Network Catalog',
+    'PA System Catalog',
+    'Air-Conditioned Catalog',
+    'Biometrics Catalog'
+  ];
+
+  let categories = JSON.parse(localStorage.getItem('companyCategories')) || DEFAULT_CATEGORIES;
   let catalog = JSON.parse(localStorage.getItem('companyCatalog')) || [];
+  let activeTab = 'All';
   let cart = [];
+
+  function saveCategories() {
+    localStorage.setItem('companyCategories', JSON.stringify(categories));
+    renderCategoryUI();
+  }
+
+  function addNewSection() {
+    const newCat = prompt('Enter new catalog section name (e.g., Solar Power Catalog):');
+    if (!newCat || !newCat.trim()) return;
+    const cleanName = newCat.trim();
+    if (!categories.includes(cleanName)) {
+      categories.push(cleanName);
+      saveCategories();
+    }
+    activeTab = cleanName;
+    document.getElementById('prodCategory').value = cleanName;
+    renderCategoryUI();
+    renderCatalog();
+  }
+
+  function selectTab(tabName) {
+    activeTab = tabName;
+    if (tabName !== 'All') {
+      document.getElementById('prodCategory').value = tabName;
+    }
+    renderCategoryUI();
+    renderCatalog();
+  }
+
+  function renderCategoryUI() {
+    // Populate Dropdown
+    const select = document.getElementById('prodCategory');
+    const currentSelection = select.value;
+    select.innerHTML = '';
+    categories.forEach(cat => {
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.innerText = cat;
+      select.appendChild(opt);
+    });
+    if (categories.includes(currentSelection)) {
+      select.value = currentSelection;
+    } else if (activeTab !== 'All' && categories.includes(activeTab)) {
+      select.value = activeTab;
+    }
+
+    // Populate Tabs
+    const tabsContainer = document.getElementById('categoryTabs');
+    tabsContainer.innerHTML = `<button class="tab-btn ${activeTab === 'All' ? 'active' : ''}" onclick="selectTab('All')">All Items</button>`;
+    
+    categories.forEach(cat => {
+      const isActive = activeTab === cat ? 'active' : '';
+      tabsContainer.innerHTML += `<button class="tab-btn ${isActive}" onclick="selectTab('${cat.replace(/'/g, "\\'")}')">${cat}</button>`;
+    });
+
+    tabsContainer.innerHTML += `<button class="tab-btn new-cat" onclick="addNewSection()">+ New Section</button>`;
+  }
 
   function saveCatalog() {
     try {
@@ -161,106 +245,9 @@
     reader.readAsDataURL(file);
   }
 
-  // Fetch and convert image filename/URL from CSV into an offline thumbnail
   function cacheImageFromPath(path) {
     return new Promise((resolve) => {
       if (!path) return resolve('');
       if (path.startsWith('data:image')) return resolve(path);
       const img = new Image();
       img.crossOrigin = 'Anonymous';
-      img.onload = () => resizeToDataURL(img, resolve);
-      img.onerror = () => resolve('');
-      img.src = path;
-    });
-  }
-
-  function addProduct() {
-    const name = document.getElementById('prodName').value.trim();
-    const price = parseFloat(document.getElementById('prodPrice').value);
-    const imageInput = document.getElementById('prodImage');
-
-    if (!name || isNaN(price) || price < 0) return alert('Enter a valid product name and price.');
-
-    const finishSave = (imgData) => {
-      catalog.push({ id: Date.now(), name, price, image: imgData || '', photoRef: '' });
-      document.getElementById('prodName').value = '';
-      document.getElementById('prodPrice').value = '';
-      imageInput.value = '';
-      saveCatalog();
-    };
-
-    if (imageInput.files && imageInput.files[0]) {
-      compressImage(imageInput.files[0], finishSave);
-    } else {
-      finishSave('');
-    }
-  }
-
-  function deleteProduct(id) {
-    catalog = catalog.filter(item => item.id !== id);
-    saveCatalog();
-  }
-
-  // BULK IMPORT 3-COLUMN CSV (Product Name, Price, Photo)
-  function importCSV(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async function(e) {
-      const lines = e.target.result.split(/\r?\n/);
-      let addedCount = 0;
-
-      for (let index = 0; index < lines.length; index++) {
-        const line = lines[index];
-        if (!line.trim()) continue;
-        const parts = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
-        if (parts.length < 2) continue;
-
-        const name = parts[0].replace(/^"|"$/g, '').trim();
-        const price = parseFloat(parts[1].replace(/^"|"$/g, '').trim());
-        const photoRef = parts[2] ? parts[2].replace(/^"|"$/g, '').trim() : '';
-
-        if (index === 0 && isNaN(price)) continue;
-
-        if (name && !isNaN(price) && price >= 0) {
-          const cachedImg = await cacheImageFromPath(photoRef);
-          catalog.push({ id: Date.now() + index, name, price, image: cachedImg, photoRef });
-          addedCount++;
-        }
-      }
-
-      saveCatalog();
-      alert(`Successfully imported ${addedCount} products!`);
-      event.target.value = '';
-    };
-    reader.readAsText(file);
-  }
-
-  // EXPORT 3-COLUMN CSV TEMPLATE
-  function exportCSV() {
-    if (catalog.length === 0) return alert('Catalog is empty.');
-    let csvContent = "Product Name,Price,Photo\n";
-    catalog.forEach(item => {
-      const photoCol = item.photoRef || '';
-      csvContent += `"${item.name.replace(/"/g, '""')}",${item.price.toFixed(2)},"${photoCol}"\n`;
-    });
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'company_catalog.csv';
-    link.click();
-  }
-
-  function addToCart(id) {
-    const product = catalog.find(item => item.id === id);
-    const existing = cart.find(item => item.id === id);
-    if (existing) {
-      existing.qty += 1;
-    } else {
-      cart.push({ ...product, qty: 1 });
-    }
-    renderCart();
-  }
-
